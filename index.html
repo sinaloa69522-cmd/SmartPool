@@ -60,7 +60,9 @@ button{cursor:pointer}
 .tile b{font-weight:600;font-size:15px}
 .tile small{font-size:12px;opacity:.75;line-height:1.35}
 .dl-app{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.dl-app small{color:var(--muted);font-size:12px;line-height:1.4;flex:1;min-width:200px}
+.inst-steps{margin:10px 0 4px;padding-left:20px;line-height:1.6}.inst-steps li{margin:6px 0}.inst-os{font-weight:700;margin:14px 0 2px}
+.dl-app small{color:var(--muted);font-size:12px;line-height:1.4;flex:1 1 100%}
+a.btn{text-decoration:none}
 .panel-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
 .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0}
 #projList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -232,8 +234,9 @@ body.presenting #topbar,body.presenting #catalog,body.presenting #props,body.pre
       </button>
     </div>
     <div class="dl-app">
-      <button class="btn solid" id="btnDownloadApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Descargar SmartPool</button>
-      <small>Un solo archivo .html. Ábrelo con doble clic en Chrome, Edge o Safari. Necesita internet para cargar el motor 3D.</small>
+      <button class="btn solid" id="btnInstall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg>Instalar app</button>
+      <button class="btn" id="btnDownloadApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Descargar SmartPool</button>
+      <small><b>Instalar app</b> la pone en tu escritorio o pantalla de inicio, con su propio ícono y ventana. <b>Descargar</b> guarda un solo archivo .html. Ambas necesitan internet para cargar el motor 3D.</small>
     </div>
     <div class="panel-card">
       <p class="eyebrow">Mis proyectos</p>
@@ -2389,6 +2392,35 @@ function goHome() {
   load(SAMPLE()); controls.autoRotate = true; renderProjects();
 }
 $('#btnNew').onclick = () => openEditor(BLANK(), null);
+/* ---------------- Install as app (PWA) ---------------- */
+const APP_URL = 'https://sinaloa69522-cmd.github.io/SmartPool/';
+let instEvt = null;
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const onAppSite = () => location.protocol === 'https:' && location.hostname.endsWith('github.io');
+function updInstall() { const b = $('#btnInstall'); if (b) b.hidden = isStandalone(); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; updInstall(); });
+addEventListener('appinstalled', () => { instEvt = null; updInstall(); toast('SmartPool quedó instalada. Ábrela desde tu escritorio o tu lista de apps.'); });
+function installHelp() {
+  const link = `<a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL.replace('https://', '')}</a>`;
+  let body;
+  if (!onAppSite()) body = `<p>Para instalarla, abre SmartPool desde su página oficial y toca <b>Instalar app</b> ahí:</p><p style="font-size:15px;margin:12px 0">${link}</p>
+    <p class="qhint">Desde este archivo o vista previa el navegador no permite instalar apps; desde la página sí, en compu, Android y iPhone.</p>
+    <div class="row" style="margin-top:14px"><a class="btn solid" href="${APP_URL}" target="_blank" rel="noopener">Abrir página de SmartPool</a><button class="btn" data-close>Cerrar</button></div>`;
+  else if (isIOS()) body = `<p>En iPhone o iPad se instala desde Safari:</p><ol class="inst-steps"><li>Toca el botón <b>Compartir</b> (el cuadro con la flecha hacia arriba).</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Toca <b>Agregar</b>. El ícono de SmartPool aparece junto a tus apps.</li></ol><div class="row" style="margin-top:14px"><button class="btn solid" data-close>Entendido</button></div>`;
+  else body = `<p>Tu navegador no mostró la ventana de instalación automática. Puedes instalarla así:</p>
+    <p class="inst-os">Chrome o Edge (Windows / Mac)</p><ol class="inst-steps"><li>Busca el ícono de <b>Instalar</b> en la barra de direcciones (una pantalla con flecha), o abre el menú <b>⋮</b> / <b>…</b>.</li><li>Elige <b>Instalar SmartPool</b> (en Chrome puede estar en <b>Transmitir, guardar y compartir</b>).</li></ol>
+    <p class="inst-os">Android</p><ol class="inst-steps"><li>Menú <b>⋮</b> de Chrome → <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li></ol>
+    <p class="inst-os">Safari en Mac</p><ol class="inst-steps"><li>Menú <b>Archivo</b> → <b>Agregar al Dock</b>.</li></ol>
+    <p class="qhint">Firefox no instala apps web: usa Chrome, Edge o Safari.</p><div class="row" style="margin-top:14px"><button class="btn solid" data-close>Entendido</button></div>`;
+  modal(`<h3>Instalar SmartPool</h3>${body}`);
+}
+$('#btnInstall').onclick = async () => {
+  if (isStandalone()) { toast('Ya estás usando SmartPool instalada.'); return; }
+  if (instEvt) { const e = instEvt; instEvt = null; e.prompt(); try { const r = await e.userChoice; if (r.outcome !== 'accepted') toast('Instalación cancelada. Puedes volver a intentarlo cuando quieras.'); } catch (err) { } return; }
+  installHelp();
+};
+updInstall();
 $('#btnDownloadApp').onclick = () => { if (!SOURCE) { toast('No se pudo preparar el archivo.'); return; } offerFile('SmartPool.html', new Blob([SOURCE], { type: 'text/html' })); };
 $('#btnSample').onclick = () => openEditor(SAMPLE(), null);
 $('#btnImport').onclick = importModal;
